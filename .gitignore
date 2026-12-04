@@ -1,0 +1,16 @@
+data/
+demo-output*/
+config.json
+config.*.json
+!config.example.json
+__pycache__/
+.venv/
+*.pyc
+*.log
+monitor-diagnostics.zip
+dist/
+.DS_Store
+.oci/
+.env
+*.pem
+*.key

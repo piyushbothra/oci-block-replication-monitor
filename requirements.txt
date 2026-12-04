@@ -1,0 +1,2 @@
+# Only needed if OCI CLI is not already installed (Cloud Shell includes it).
+oci-cli==3.97.1

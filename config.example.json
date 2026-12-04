@@ -1,0 +1,18 @@
+{
+  "scopes": [
+    {
+      "region": "us-ashburn-1",
+      "compartment_id": "<DESTINATION_COMPARTMENT_OCID>"
+    }
+  ],
+  "data_directory": "./data",
+  "poll_seconds": 60,
+  "stale_after_seconds": 1800,
+  "initial_sync_warning_seconds": 7200,
+  "auth": "auto",
+  "profile": null,
+  "oci_config_file": null,
+  "page_size": 100,
+  "cli_timeout_seconds": 60,
+  "max_retries": 2
+}

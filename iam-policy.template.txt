@@ -1,0 +1,46 @@
+# Starting policies and optional access prerequisites.
+# Replace placeholders and select only the statements applicable to your setup.
+# An administrator must review/apply this. The monitor never creates IAM policies.
+# volume-family grants broader read access than the single list operation uses;
+# do not treat this template as a certified minimum-permission policy.
+# These statements do not grant volume creation, update, activation or deletion.
+
+# A. Existing user group running the collector (choose A OR B):
+Allow group <IDENTITY_DOMAIN>/<GROUP_NAME> to read volume-family in compartment id <DESTINATION_COMPARTMENT_OCID>
+
+# Optional narrower REPLACEMENT for A, subject to restricted-identity testing:
+# Allow group <IDENTITY_DOMAIN>/<GROUP_NAME> to read volume-family in compartment id <DESTINATION_COMPARTMENT_OCID> where request.operation = 'ListBlockVolumeReplicas'
+# OCI allow grants are additive: adding this alongside the broad statement does
+# not restrict the broad statement or other existing grants.
+
+# B. OCI Compute runner using an instance principal:
+# Dynamic-group rule, scoped to the one runner instance:
+# ALL {instance.id = '<RUNNER_INSTANCE_OCID>'}
+Allow dynamic-group <DYNAMIC_GROUP_NAME> to read volume-family in compartment id <DESTINATION_COMPARTMENT_OCID>
+# Set auth to instance_principal in config.json for this alternative.
+
+# Repeat the applicable statement for each destination compartment.
+# The collector itself needs no tenancy-wide volume grant, metrics-read,
+# IAM-list, Resource Analytics, database, or Object Storage permissions.
+# It lists replicas only in explicitly configured destination scopes.
+
+# C. Additional Cloud Shell access for human users, if not already granted.
+# These Cloud Shell grants are tenancy-scoped; they are not needed for B.
+# Allow group <IDENTITY_DOMAIN>/<GROUP_NAME> to use cloud-shell in tenancy
+
+# D. Optional managed Public Network access for Cloud Shell, if approved/needed.
+# The default OCI Service Network is limited to the Cloud Shell session region.
+# Regional launch or an existing approved network path may meet your needs.
+# This network grant does not grant access to the volume replicas.
+# Allow group <IDENTITY_DOMAIN>/<GROUP_NAME> to use cloud-shell-public-network in tenancy
+
+# Creating or configuring lab replication requires separate permissions; it is
+# not part of running the read-only collector. Do not grant manage volume-family
+# solely to let a developer monitor replicas.
+# This is a template, not a tenancy-validated least-privilege certification.
+# --check-config makes no API calls; --once is the live access check.
+# References:
+# https://docs.oracle.com/en-us/iaas/Content/Identity/Reference/corepolicyreference.htm
+# https://docs.oracle.com/en-us/iaas/Content/Identity/Concepts/policyadvancedfeatures.htm
+# https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro.htm
+# https://docs.oracle.com/en-us/iaas/Content/API/Concepts/cloudshellintro_topic-Cloud_Shell_Networking.htm
