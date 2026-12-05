@@ -4,7 +4,7 @@ This record separates automated verification, synthetic demonstration, and live 
 
 ## Automated verification
 
-The standard-library unittest suite contains 38 tests. It covers:
+The standard-library unittest suite contains 41 tests. It covers:
 
 - PROVISIONING followed by AVAILABLE, with checkpoint reloads and an immutable first-completion result.
 - Existing AVAILABLE/ACTIVATING replicas, unknown lifecycle states, null sync timestamps, and provisioning despite a populated sync timestamp.
@@ -17,6 +17,9 @@ The standard-library unittest suite contains 38 tests. It covers:
 - Corrupt checkpoint rejection, competing local writers, HTML escaping, and CSV formula neutralization.
 - Complete subprocess invocation through a simulated OCI CLI, restart between scans, and exit/report behavior on subsequent authentication failure.
 - Offline demonstration refusing to overwrite an existing checkpoint.
+- Exact documented Bash watch command preserving a startup failure exit code while logging the error.
+- Guided configuration creation and repeat-run protection with a helpful message and unchanged file contents.
+- Runnable demo commands appearing before live-access prerequisites in both guides, without configuration or OCI access.
 - Immutable completion-counter persistence across restarts and failed scans, zero versus unknown, missing counters not being backfilled, and readable HTML duration ranges and timestamp labels.
 
 Command:
@@ -27,7 +30,7 @@ python3 -m unittest discover -s tests -v
 
 Development verification was performed on macOS with Python 3.14.4. The code targets Python 3.10+. The optional container targets Python 3.12, but was not built because a container runtime was unavailable. Windows locking is implemented but was not run on Windows.
 
-The release ZIP was also extracted into a clean temporary directory. The offline demo and all 38 tests passed from that extracted copy. Archive integrity and an allowlist of release files were checked; live configuration, real lab resource identifiers, profile names, credentials, and runtime checkpoints are excluded.
+The release ZIP was also extracted into a clean temporary directory. The offline demo and all 41 tests passed from that extracted copy. Archive integrity and an allowlist of release files were checked; live configuration, real lab resource identifiers, profile names, credentials, and runtime checkpoints are excluded.
 
 ## Synthetic demonstration
 
@@ -43,7 +46,7 @@ A subsequent read of the signed-in lab Console showed the earlier test replica A
 
 ## Validation scope
 
-The release was verified with all 38 automated tests, the offline demonstration, clean ZIP extraction, and local rendering of a saved lab checkpoint. Distributed files were checked for organization-specific naming and sensitive lab data.
+The release was verified with all 41 automated tests, the offline demonstration, clean ZIP extraction, and local rendering of a saved lab checkpoint. Distributed files were checked for organization-specific naming and sensitive lab data.
 
 The initial-sync collector was live-tested on 2026-12-02 during development, before the final report wording and saved completion-counter field were added. The current immutable completion-counter field is verified by simulated API responses and restart tests; the final release has not captured a new live provisioning-to-available transition. The saved development checkpoint has no frozen completion counter, and local rendering correctly leaves that field unknown instead of substituting a later cumulative total.
 

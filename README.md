@@ -6,6 +6,20 @@ One read-only Python tool discovers block volume replicas in configured **destin
 
 This standalone utility provides additional monitoring for OCI Block Volume replication. It is not an Oracle-supported product. It does not change volumes, replication, IAM policies, or failover state. Version 1 monitors individual **block volume replicas** only; boot replicas and coordinated volume-group readiness are not included. Continuous operation requires a persistent runner you manage, retained checkpoint, authentication, and supervision. The package does not install a service or automatically send alerts or diagnostics.
 
+## Preview the reports without OCI access
+
+The offline demo requires only **Python 3.10 or newer**. It uses **synthetic data** and needs no OCI CLI, credentials, configuration, or replicated volumes.
+
+Download the named ZIP and checksum from [Releases](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest), verify the checksum, and extract it using your archive utility. From the extracted `oci-block-replication-monitor-1.0.0` directory, run:
+
+```sh
+python3 replication_monitor.py --demo
+```
+
+Open `demo-output/report.html` in a browser. Every resource is labelled **SYNTHETIC DEMO**. In Cloud Shell, use **Menu → Download** to retrieve that file; [the setup guide](START-HERE.md#preview-the-reports-without-oci-access) explains the path.
+
+The demo exercises three scans and reloads the checkpoint between scans. It shows one captured completion and one replica whose initial duration is unknown. These are simulated timestamps. To run it again, choose a fresh output directory with `--demo-output demo-output-2`; the demo refuses to overwrite a checkpoint.
+
 ## Setup, step by step
 
 1. **Have your administrator confirm access.** Follow [Administrator prerequisites](ADMIN-PREREQUISITES.md) for IAM policies, authentication, and regional network access. Existing replication is required for live monitoring; this tool creates no volumes or replicas.
@@ -29,18 +43,6 @@ cd oci-block-replication-monitor
 ```
 
 Continue at [Start here, step 3](START-HERE.md#3-set-the-destination-scope). For Cloud Shell report downloads, substitute `oci-block-replication-monitor/data/report.html` for the ZIP extraction path in that guide. Checkpoint and report locations still resolve relative to `config.json`.
-
-## Try the offline demonstration
-
-Python 3.10 or newer is sufficient for the demonstration. The live OCI CLI dependency is not needed.
-
-```sh
-python3 replication_monitor.py --demo
-```
-
-Open `demo-output/report.html`. Every resource is labelled **SYNTHETIC DEMO**. The example exercises three scans and reloads the checkpoint between scans. It shows one observed completion and one replica whose initial duration is unknown because it was already available at onboarding. These are simulated timestamps, not lab performance measurements.
-
-Use a new `--demo-output /path/to/new-directory` for another demo. The demo refuses to overwrite a checkpoint.
 
 ## How to start live monitoring
 

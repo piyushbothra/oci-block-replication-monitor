@@ -6,6 +6,22 @@ The monitor collects replicas in batches. It saves a local checkpoint and genera
 
 This standalone utility provides additional monitoring for OCI Block Volume replication. It is not an Oracle-supported product. It reads replica information; volume creation, replication configuration, IAM changes, and failover remain separate activities.
 
+## Preview the reports without OCI access
+
+You can preview the dashboard before arranging live access. The demo requires only **Python 3.10 or newer** and uses **synthetic data**. No OCI CLI, credentials, `config.json`, or replicated volumes are needed.
+
+1. Download the named ZIP and its checksum from [Releases](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest).
+2. Verify the checksum and extract the ZIP using your archive utility. If using Cloud Shell, follow [step 2](#2-extract-the-package) to upload, verify, and extract it; the demo does not require an OCI CLI version check.
+3. From the extracted `oci-block-replication-monitor-1.0.0` directory, run:
+
+   ```sh
+   python3 replication_monitor.py --demo
+   ```
+
+Open `demo-output/report.html` in a browser. Every resource is labelled **SYNTHETIC DEMO**. In Cloud Shell, use **Menu → Download** and enter `oci-replication-monitor/oci-block-replication-monitor-1.0.0/demo-output/report.html` relative to your home directory, then open the downloaded file locally. Adjust the path if you extracted elsewhere.
+
+To repeat the demo, choose a fresh directory with `--demo-output demo-output-2`. For live monitoring, continue with step 1 below.
+
 ## 1. Confirm prerequisites
 
 Have the following ready:
@@ -17,8 +33,6 @@ Have the following ready:
 - A writable local directory for reports and the persistent checkpoint.
 
 For an initial supervised monitoring session, use Cloud Shell. For continuous monitoring, use a persistent host with your operations team's scheduler or service supervisor; see [README.md](README.md#how-to-schedule-on-an-existing-host). This ZIP does not install an always-running service or provide a Deploy to Oracle Cloud button.
-
-If you want to preview the reports without accessing OCI resources, use the optional demonstration at the end of this guide.
 
 ## 2. Extract the package
 
@@ -47,13 +61,20 @@ On another host, extract the ZIP into your chosen installation directory and fol
 Run the following and answer its two prompts. It creates `config.json` without overwriting an existing file:
 
 ```sh
-python3 -c 'import json
+python3 -c 'import json, sys
 from pathlib import Path
+path = Path("config.json")
+exists_message = "config.json already exists. Edit it, or validate it with: python3 replication_monitor.py --config config.json --check-config"
+if path.exists():
+    sys.exit(exists_message)
 region = input("Destination region (example: us-ashburn-1): ").strip()
 compartment = input("Destination compartment OCID: ").strip()
 config = {"scopes": [{"region": region, "compartment_id": compartment}], "data_directory": "./data", "poll_seconds": 60, "auth": "auto"}
-with Path("config.json").open("x", encoding="utf-8") as output:
-    json.dump(config, output, indent=2)
+try:
+    with path.open("x", encoding="utf-8") as output:
+        json.dump(config, output, indent=2)
+except FileExistsError:
+    sys.exit(exists_message)
 print("Created config.json")'
 ```
 
@@ -74,9 +95,14 @@ For `NotAuthenticated`, refresh the selected identity's authentication using you
 
 ## 5. Start monitoring
 
-```sh
+Run this in **Bash**. `pipefail` preserves a nonzero exit code if startup fails while `tee` keeps terminal and file logging:
+
+```bash
+set -o pipefail
 python3 replication_monitor.py --config config.json --watch 2>&1 | tee -a monitor.log
 ```
+
+Include `set -o pipefail` in the same Bash session or script as the pipeline. After the pipeline stops, `echo $?` shows its exit status. Watch mode continues through individual scan failures; check collection status, failed or missed scans, and report freshness separately. A startup failure can leave an older report on disk, so always check its timestamp.
 
 The default interval is 60 seconds. Leave Cloud Shell connected during a supervised monitoring session. Press **Ctrl+C** to stop the foreground command. To resume, run the same command with the same configuration and `data` directory.
 
@@ -117,14 +143,6 @@ Use the same process for CSV or JSON. Open the downloaded HTML in your local bro
 Retain and back up the checkpoint. It stores completed initial-sync observations and the latest state, not every historical poll. Reports are overwritten with the latest snapshot; retain dated exports if you need report history. Change `data_directory` in `config.json` to choose a different persistent **local** directory; relative paths resolve beside the configuration file. Use only one writer for a data directory.
 
 For Cloud Shell, review the administrator guide's session-region and storage notes before relying on files across sessions. For continuous operations, assign an owner for the persistent runner, authentication, checkpoint backup, log rotation, and detection of missed scans. Health statuses in reports do not automatically send notifications.
-
-## Optional: preview with synthetic data
-
-```sh
-python3 replication_monitor.py --demo
-```
-
-Download `oci-replication-monitor/oci-block-replication-monitor-1.0.0/demo-output/report.html` using the same Cloud Shell Download action. Every resource is labelled **SYNTHETIC DEMO**. Live configuration and OCI access are not used. To repeat the demonstration, choose a fresh directory with `--demo-output demo-output-2`.
 
 ## Optional: collect troubleshooting information
 

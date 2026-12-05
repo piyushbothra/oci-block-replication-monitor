@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent
 VERSION = "1.0.0"
 FILES = ["replication_monitor.py", "config.example.json", "README.md", "CHANGELOG.md", "START-HERE.md", "ADMIN-PREREQUISITES.md", "VALIDATION.md", "requirements.txt",
          "Dockerfile", ".dockerignore", ".gitignore", "run.sh", "iam-policy.template.txt", "build_release.py",
-         "tests/test_monitor.py", "sample-output/report.html", "sample-output/report.json", "sample-output/report.csv"]
+         "tests/test_monitor.py", "tests/test_onboarding.py", "sample-output/report.html", "sample-output/report.json", "sample-output/report.csv"]
 
 
 def build(destination):
