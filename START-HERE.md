@@ -22,23 +22,23 @@ If you want to preview the reports without accessing OCI resources, use the opti
 
 ## 2. Extract the package
 
-Download `oci-block-replication-monitor-1.0.0.zip` and its `.sha256` file from [GitHub Releases](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest). Select the named package asset rather than the automatically generated source ZIP.
+Download `oci-block-replication-monitor-1.0.1.zip` and its `.sha256` file from [GitHub Releases](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest). Select the named package asset rather than the automatically generated source ZIP.
 
-In OCI Console, open **Developer tools → Cloud Shell**, then use **Cloud Shell Menu → Upload** to upload `oci-block-replication-monitor-1.0.0.zip` to your Cloud Shell home directory.
+In OCI Console, open **Developer tools → Cloud Shell**, then use **Cloud Shell Menu → Upload** to upload `oci-block-replication-monitor-1.0.1.zip` to your Cloud Shell home directory.
 
 Run these commands. Use a fresh extraction directory for the first setup; adjust the ZIP filename if your browser renamed it.
 
 ```sh
 # Upload both the ZIP and its .sha256 file to your home directory.
 cd ~
-sha256sum -c oci-block-replication-monitor-1.0.0.zip.sha256
-unzip ~/oci-block-replication-monitor-1.0.0.zip -d ~/oci-replication-monitor
-cd ~/oci-replication-monitor/oci-block-replication-monitor-1.0.0
+sha256sum -c oci-block-replication-monitor-1.0.1.zip.sha256
+unzip ~/oci-block-replication-monitor-1.0.1.zip -d ~/oci-replication-monitor
+cd ~/oci-replication-monitor/oci-block-replication-monitor-1.0.1
 python3 --version
 oci --version
 ```
 
-Continue only if the checksum reports `OK`. On macOS, use `shasum -a 256 -c oci-block-replication-monitor-1.0.0.zip.sha256` instead.
+Continue only if the checksum reports `OK`. On macOS, use `shasum -a 256 -c oci-block-replication-monitor-1.0.1.zip.sha256` instead.
 
 On another host, extract the ZIP into your chosen installation directory and follow the dependency and authentication instructions in `README.md`.
 
@@ -88,6 +88,8 @@ To measure initial synchronization for a planned replication, start the collecto
 2. OCI reports `AVAILABLE`; tracking becomes `observed`, and completion observations and elapsed bounds are saved.
 3. Later runs preserve those completion fields while updating current telemetry.
 
+The HTML result **Initial sync captured** means this checkpoint saw provisioning followed by availability. The duration is displayed as a range in minutes. **Transferred at first completion check (GB)** is the saved OCI cumulative counter from that check; it can include changes copied before the check and is not an exact initial-sync size. **Source volume capacity (GB)** is allocated size, a different measurement. Missing values are not replaced by later totals. See [upgrade instructions](README.md#upgrading-from-version-100) if you already have a version 1.0.0 checkpoint.
+
 The elapsed bounds measure replica creation to observed availability. Collection gaps widen the uncertainty. They are not exact internal transfer start/end times, a completion ETA, or application RTO. A sync-age graph's first data point is not used as the completion event. Application RTO requires a separate recovery drill.
 
 ## 6. View and retain your results
@@ -107,7 +109,7 @@ Reports are regenerated after each scan; they do not refresh themselves in a dow
 In Cloud Shell, use **Menu → Download** and enter this path relative to your home directory:
 
 ```text
-oci-replication-monitor/oci-block-replication-monitor-1.0.0/data/report.html
+oci-replication-monitor/oci-block-replication-monitor-1.0.1/data/report.html
 ```
 
 Use the same process for CSV or JSON. Open the downloaded HTML in your local browser. On a persistent host, retrieve reports through your approved file-transfer process.
@@ -122,7 +124,7 @@ For Cloud Shell, review the administrator guide's session-region and storage not
 python3 replication_monitor.py --demo
 ```
 
-Download `oci-replication-monitor/oci-block-replication-monitor-1.0.0/demo-output/report.html` using the same Cloud Shell Download action. Every resource is labelled **SYNTHETIC DEMO**. Live configuration and OCI access are not used. To repeat the demonstration, choose a fresh directory with `--demo-output demo-output-2`.
+Download `oci-replication-monitor/oci-block-replication-monitor-1.0.1/demo-output/report.html` using the same Cloud Shell Download action. Every resource is labelled **SYNTHETIC DEMO**. Live configuration and OCI access are not used. To repeat the demonstration, choose a fresh directory with `--demo-output demo-output-2`.
 
 ## Optional: collect troubleshooting information
 
@@ -138,7 +140,7 @@ z.close()
 print("Created monitor-diagnostics.zip")'
 ```
 
-If you customized `data_directory`, adjust the paths in that command. Download `oci-replication-monitor/oci-block-replication-monitor-1.0.0/monitor-diagnostics.zip` and review it before sharing through your agreed support channel. Reports contain resource names and OCIDs. Do not include `.oci` directories, signing keys, session tokens, or other credential files. The package does not transmit diagnostics automatically.
+If you customized `data_directory`, adjust the paths in that command. Download `oci-replication-monitor/oci-block-replication-monitor-1.0.1/monitor-diagnostics.zip` and review it before sharing through your agreed support channel. Reports contain resource names and OCIDs. Do not include `.oci` directories, signing keys, session tokens, or other credential files. The package does not transmit diagnostics automatically.
 
 Provide the Python/OCI CLI versions, destination region, issue time with timezone, expected behavior, and observed error. An implementation contact and operational support arrangement must be agreed separately; this evaluation utility does not create an Oracle support entitlement or ticket.
 

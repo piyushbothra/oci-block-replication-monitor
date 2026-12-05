@@ -1,10 +1,10 @@
-# Validation record — version 1.0.0
+# Validation record — version 1.0.1
 
 This record separates automated verification, synthetic demonstration, and live OCI checks. All three live initial-sync lifecycle transitions, nonzero destination transfer reporting, and preservation of all three completion results in a fresh monitor run were verified on 2026-12-02 at 16:04:37 UTC.
 
 ## Automated verification
 
-The standard-library unittest suite contains 33 tests. It covers:
+The standard-library unittest suite contains 38 tests. Version 1.0.1 adds completion-counter persistence, null versus zero, unavailable counters not being backfilled, legacy checkpoint compatibility, and readable HTML duration-range tests. It covers:
 
 - PROVISIONING followed by AVAILABLE, with checkpoint reloads and an immutable first-completion result.
 - Existing AVAILABLE/ACTIVATING replicas, unknown lifecycle states, null sync timestamps, and provisioning despite a populated sync timestamp.
@@ -26,7 +26,7 @@ python3 -m unittest discover -s tests -v
 
 Development verification was performed on macOS with Python 3.14.4. The code targets Python 3.10+. The optional container targets Python 3.12, but was not built because a container runtime was unavailable. Windows locking is implemented but was not run on Windows.
 
-The customer ZIP was also extracted into a clean temporary directory. The offline demo and all 33 tests passed from that extracted copy. Archive integrity and an allowlist of release files were checked; live configuration, real lab resource identifiers, profile names, credentials, and runtime checkpoints are excluded.
+The customer ZIP was also extracted into a clean temporary directory. The offline demo and all 38 tests passed from that extracted copy. Archive integrity and an allowlist of release files were checked; live configuration, real lab resource identifiers, profile names, credentials, and runtime checkpoints are excluded.
 
 ## Synthetic demonstration
 
@@ -40,7 +40,11 @@ This establishes the access-failure path and use of the intended live endpoint. 
 
 A subsequent read of the signed-in lab Console showed the earlier test replica AVAILABLE, with a reported last-sync timestamp. The packaged monitor was not running during that earlier transition, so its initial duration was not recovered or inferred.
 
-## Successful live execution — 2026-12-02
+## Version 1.0.1 validation scope
+
+Version 1.0.1 was verified with automated tests, the synthetic demo, and local re-rendering of the saved version 1.0.0 live checkpoint. It has not captured a new live provisioning-to-available transition. The new immutable completion-counter field is verified by simulated API responses and restart tests. Re-rendering the older live checkpoint correctly leaves this new field unknown. The live execution below documents version 1.0.0; it does not imply the new runtime was live-tested.
+
+## Successful live execution — 2026-12-02 (version 1.0.0)
 
 The exact released monitor source was transferred to the existing authenticated OCI Cloud Shell and verified by SHA256 before execution. The runtime was Python 3.12.15 and OCI CLI 3.96.2 / SDK 2.191.0. No IAM, credential, or network policy change was made.
 

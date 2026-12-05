@@ -9,7 +9,7 @@ This package is a proof-of-concept utility for customer evaluation, not an Oracl
 ## Customer setup, step by step
 
 1. **Have your administrator confirm access.** Follow [Administrator prerequisites](ADMIN-PREREQUISITES.md) for IAM policies, authentication, and regional network access. Existing replication is required for live monitoring; this tool creates no volumes or replicas.
-2. **Download the package.** Open [the latest release](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest) and download `oci-block-replication-monitor-1.0.0.zip` and its `.sha256` file. Use the named ZIP asset, which matches the instructions, rather than GitHub's automatically generated source archives.
+2. **Download the package.** Open [the latest release](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest) and download `oci-block-replication-monitor-1.0.1.zip` and its `.sha256` file. Use the named ZIP asset, which matches the instructions, rather than GitHub's automatically generated source archives.
 3. **Open OCI Cloud Shell and extract the ZIP.** Follow [Start here, step 2](START-HERE.md#2-extract-the-package). Cloud Shell is suitable for a supervised evaluation.
 4. **Enter your destination region and compartment.** The guided command in [step 3](START-HERE.md#3-set-the-destination-scope) creates the configuration without overwriting an existing file.
 5. **Verify a live scan.** Follow [step 4](START-HERE.md#4-verify-collection), check `scan_ok`, and confirm that your expected replicas appear.
@@ -116,6 +116,7 @@ Initial synchronization is considered observed only if this checkpoint has seen 
 | `initial_sync_elapsed_lower_seconds` | Last provisioning observation minus replica creation |
 | `initial_sync_elapsed_upper_seconds` | First observed availability minus replica creation; a conservative **observed elapsed time**, not exact copy duration |
 | `initial_sync_tracking` | `tracking`, `observed`, `unknown_preexisting`, `unknown_first_state`, or `incomplete` |
+| `transferred_gb_at_initial_completion` | Saved OCI cumulative transferred GB at the first captured completion check; immutable, not exact initial-sync size |
 | `last_sync_at` | Latest sync timestamp reported by the replica API |
 | `reported_sync_age_seconds` | Last successful observation time minus API last-sync time; populated only for AVAILABLE replicas with a valid timestamp |
 | `total_transferred_gb` | API cumulative transferred GB, preserving null as unknown |
@@ -124,6 +125,10 @@ Initial synchronization is considered observed only if this checkpoint has seen 
 | `transfer_counter_reset` | Counter went backwards; delta is left unknown |
 | `last_seen_at` | Last successful observation of this resource |
 | `observation_age_seconds` | Age of that observation when this static report was generated |
+
+The HTML report labels a saved `observed` result **Initial sync captured** and shows both duration bounds in minutes. Machine-readable tracking/status values remain unchanged for compatibility.
+
+**Can this show initial-sync size?** OCI provides a cumulative transferred-data counter, not a dedicated initial-sync-size field. Version 1.0.1 saves `transferred_gb_at_initial_completion` at the same check that first sees AVAILABLE after provisioning. The HTML label is **Transferred at first completion check (GB)**. This may include changes replicated before that check and is not guaranteed exact initial-sync bytes. It is separate from current cumulative transfer and from source volume capacity. A missing counter at completion remains unknown even if OCI reports a value later; zero is retained as zero. A replica already available at onboarding has no captured completion counter.
 
 Example: creation at 10:00, last observed provisioning at 10:09, first observed available at 10:10 gives an observed elapsed range of 9–10 minutes. Backend propagation and list consistency can add uncertainty; these are observation bounds, not guaranteed exact service-transition bounds. Long scans, failed requests, restarts, and outages widen the gap. The state machine does not pretend the configured poll interval was achieved.
 
@@ -136,6 +141,12 @@ The reports distinguish `INITIALIZING`, `INITIAL_SYNC_OVERDUE`, `FAULTY`, `AVAIL
 **A graph with metric data does not establish initial-sync completion.** Validation observed sync-age metric points while the API still reported PROVISIONING and no last-sync timestamp. This tool uses lifecycle observations and the replica API, not metric onset. Storage availability and sync freshness are not proof of application consistency, application recoverability, or RTO. Measure RTO with recovery drills that include application validation.
 
 All report times are UTC. Reports are static and must be regenerated; check their timestamps. Null JSON values appear blank in CSV and as Unknown in HTML. The API's GB counter is coarse and is neither allocated volume size nor unique logical application data. No transfer percentage or completion ETA is calculated.
+
+## Upgrading from version 1.0.0
+
+Stop the old collector and back up its configuration and data directory. Extract the new release to a separate installation directory, then copy `config.json` and the existing `data/` directory into it, preserving relative paths. If you use an absolute `data_directory`, keep that same path. Never start two writers against it. Run `--check-config`, then `--once`, inspect the report, and resume your existing watch/scheduler with the new executable path.
+
+Existing completion times remain intact. Version 1.0.0 checkpoints did not save a completion counter, so version 1.0.1 shows **Not captured / unavailable at completion** for those historical results. It never substitutes today's cumulative total. Retain your backup before upgrading; do not delete the checkpoint to obtain a missing value.
 
 ## Configuration reference
 
@@ -160,11 +171,11 @@ The CLI is called only as `oci bv block-volume-replica list`. Each call explicit
 The Dockerfile installs the pinned official OCI CLI and runs as UID 10001. A container build is not required for the Python script. Supply the configuration read-only and the data directory as a persistent writable volume. For example, on Linux:
 
 ```sh
-docker build -t oci-replication-monitor:1.0.0 .
+docker build -t oci-replication-monitor:1.0.1 .
 docker run --rm \
   --mount type=bind,src=/opt/replication-monitor/config.json,dst=/run/monitor/config.json,readonly \
   --mount type=bind,src=/opt/replication-monitor/data,dst=/run/monitor/data \
-  oci-replication-monitor:1.0.0 --config /run/monitor/config.json --once
+  oci-replication-monitor:1.0.1 --config /run/monitor/config.json --once
 ```
 
 Set `data_directory` to `/run/monitor/data`; pre-create the host directory writable by UID 10001. Prefer an existing instance principal on an OCI Compute runner (`auth: "instance_principal"`) rather than embedding keys in an image. Existing user credentials can instead be mounted read-only at their configured paths; referenced private-key paths must be valid inside the container. Do not copy credentials into the build context. The Dockerfile is supplied as an optional deployment recipe; consult VALIDATION.md for what was actually tested.

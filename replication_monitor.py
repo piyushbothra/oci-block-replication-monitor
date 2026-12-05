@@ -25,7 +25,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 SCHEMA_VERSION = 1
 UTC = timezone.utc
 AUTH_MODES = {"auto", "api_key", "instance_principal", "security_token", "resource_principal", "instance_obo_user", "oke_workload_identity"}
@@ -163,6 +163,11 @@ def read_state(path):
                 lower, upper = row["initial_sync_elapsed_lower_seconds"], row["initial_sync_elapsed_upper_seconds"]
                 number(lower, "lower observation bound", 0, 10 ** 18)
                 number(upper, "upper observation bound", lower, 10 ** 18)
+            completion_total = row.get("transferred_gb_at_initial_completion")
+            if completion_total is not None:
+                number(completion_total, "transferred GB at initial completion", 0, 10 ** 18)
+                if row["initial_sync_tracking"] != "observed":
+                    raise ValueError("completion counter without captured completion")
         return state
     except (OSError, ValueError, KeyError, TypeError, MonitorError) as exc:
         raise MonitorError("Checkpoint is unreadable or incompatible; restore a backup. It was not reset or overwritten.") from exc
@@ -309,6 +314,7 @@ def observe(prior, replica, observed_at):
         "first_seen_at": now, "initial_sync_tracking": "unknown_first_state",
         "last_provisioning_observed_at": None, "first_available_observed_at": None,
         "initial_sync_elapsed_upper_seconds": None, "initial_sync_elapsed_lower_seconds": None,
+        "transferred_gb_at_initial_completion": None,
         "transfer_interval_start_at": None, "transfer_interval_end_at": None,
         "transferred_gb_in_interval": None, "transfer_counter_reset": False,
     }
@@ -320,6 +326,8 @@ def observe(prior, replica, observed_at):
         elif replica["lifecycle_state"] in {"AVAILABLE", "ACTIVATING"}:
             row["initial_sync_tracking"] = "unknown_preexisting"
     tracking = row["initial_sync_tracking"]
+    # Old checkpoints have no completion counter. Never backfill from a later scan.
+    row.setdefault("transferred_gb_at_initial_completion", None)
     if tracking in {"tracking", "incomplete"}:
         if replica["lifecycle_state"] == "PROVISIONING":
             row["initial_sync_tracking"] = "tracking"
@@ -327,6 +335,7 @@ def observe(prior, replica, observed_at):
         elif replica["lifecycle_state"] == "AVAILABLE":
             row["initial_sync_tracking"] = "observed"
             row["first_available_observed_at"] = now
+            row["transferred_gb_at_initial_completion"] = replica["total_transferred_gb"]
             row["initial_sync_elapsed_upper_seconds"] = (observed_at - parse_time(replica["created_at"])).total_seconds()
             row["initial_sync_elapsed_lower_seconds"] = (parse_time(row["last_provisioning_observed_at"]) - parse_time(replica["created_at"])).total_seconds()
         else:
@@ -408,6 +417,7 @@ def make_report(state, cfg, generated_at):
     rows = []
     for record in sorted(state["replicas"].values(), key=lambda r: (r["region"], r["display_name"], r["replica_id"])):
         row = copy.deepcopy(record)
+        row.setdefault("transferred_gb_at_initial_completion", None)
         row["observation_age_seconds"] = max(0, (generated_at - parse_time(row["last_seen_at"])).total_seconds())
         row["reported_sync_age_seconds"] = None
         row["initial_sync_elapsed_seconds_so_far"] = None
@@ -440,6 +450,7 @@ CSV_FIELDS = ["replica_id", "display_name", "region", "compartment_id", "availab
               "lifecycle_state", "telemetry_status", "created_at", "first_seen_at", "last_seen_at", "observation_age_seconds",
               "initial_sync_tracking", "last_provisioning_observed_at", "first_available_observed_at",
               "initial_sync_elapsed_lower_seconds", "initial_sync_elapsed_upper_seconds", "initial_sync_elapsed_seconds_so_far",
+              "transferred_gb_at_initial_completion",
               "last_sync_at", "reported_sync_age_seconds", "total_transferred_gb", "transferred_gb_in_interval",
               "transfer_interval_start_at", "transfer_interval_end_at", "transfer_counter_reset", "size_gb"]
 
@@ -449,6 +460,25 @@ def csv_cell(value):
     if isinstance(value, str) and (value.lstrip().startswith(("=", "+", "-", "@")) or value.startswith(("\t", "\r", "\n"))):
         return "'" + value
     return value
+
+
+INITIAL_SYNC_LABELS = {
+    "observed": "Initial sync captured",
+    "tracking": "Initial sync in progress",
+    "unknown_preexisting": "Not captured — already available at first check",
+    "unknown_first_state": "Not captured — provisioning not seen at first check",
+    "incomplete": "Tracking interrupted — completion not captured",
+}
+
+
+def initial_duration_label(row):
+    lower = row.get("initial_sync_elapsed_lower_seconds")
+    upper = row.get("initial_sync_elapsed_upper_seconds")
+    if row["initial_sync_tracking"] == "observed" and lower is not None and upper is not None:
+        return f"{lower / 60:.2f}–{upper / 60:.2f} min"
+    if row["initial_sync_tracking"] == "tracking":
+        return "In progress"
+    return "Not captured"
 
 
 def save_outputs(state, cfg, generated_at):
@@ -461,10 +491,40 @@ def save_outputs(state, cfg, generated_at):
     writer.writeheader()
     writer.writerows({k: csv_cell(v) for k, v in row.items()} for row in report["replicas"])
     atomic_write(directory / "report.csv", stream.getvalue())
-    columns = ["display_name", "region", "status", "initial_sync_tracking", "initial_sync_elapsed_upper_seconds",
-               "last_sync_at", "total_transferred_gb", "last_seen_at"]
+    columns = [
+        ("Replica", "display_name"), ("Destination region", "region"),
+        ("Current status", "status"), ("Initial sync result", "initial_sync_result"),
+        ("Initial sync elapsed range (minutes)", "initial_sync_duration"),
+        ("Transferred at first completion check (GB)", "initial_completion_transfer"),
+        ("Source volume capacity (GB)", "size_gb"), ("Replica created (UTC)", "created_at"),
+        ("Last provisioning check (UTC)", "last_provisioning_observed_at"),
+        ("First completion check (UTC)", "first_available_observed_at"),
+        ("Latest sync reported by OCI (UTC)", "last_sync_at"),
+        ("Current cumulative transferred (GB)", "total_transferred_gb"),
+        ("Last successful collection (UTC)", "last_seen_at"),
+    ]
     esc = lambda v: html.escape("Unknown" if v is None else str(v))
-    table = "".join("<tr>" + "".join(f"<td>{esc(row.get(k))}</td>" for k in columns) + "</tr>" for row in report["replicas"])
+    display_rows = []
+    for row in report["replicas"]:
+        display = dict(row)
+        display["status"] = row["status"].replace("_", " ").capitalize()
+        display["initial_sync_result"] = INITIAL_SYNC_LABELS.get(row["initial_sync_tracking"], "Not captured")
+        display["initial_sync_duration"] = initial_duration_label(row)
+        total = row["transferred_gb_at_initial_completion"]
+        if total is not None:
+            display["initial_completion_transfer"] = total
+        elif row["initial_sync_tracking"] == "observed":
+            display["initial_completion_transfer"] = "Not captured / unavailable at completion"
+        elif row["initial_sync_tracking"] == "tracking":
+            display["initial_completion_transfer"] = "Pending completion"
+        else:
+            display["initial_completion_transfer"] = "Not captured"
+        display_rows.append(display)
+    def render_table(selected_columns):
+        headers = "".join(f"<th scope='col'>{esc(label)}</th>" for label, _ in selected_columns)
+        body = "".join("<tr>" + "".join(f"<td>{esc(row.get(k))}</td>" for _, k in selected_columns) + "</tr>"
+                       for row in display_rows)
+        return f"<div style='overflow:auto'><table><thead><tr>{headers}</tr></thead><tbody>{body}</tbody></table></div>"
     failures = "".join(f"<li>{esc(s['region'])}: {esc(s.get('error_code') or 'OK')}</li>" for s in report["scopes"])
     page = ("<!doctype html><html lang='en'><meta charset='utf-8'><title>OCI replication report</title>"
             "<style>body{font:15px system-ui;margin:32px;color:#202522}table{border-collapse:collapse;width:100%}"
@@ -475,8 +535,17 @@ def save_outputs(state, cfg, generated_at):
             f"<section>{esc(report['measurement'])}<small>This is a static report; rerun the monitor to refresh. "
             "AVAILABLE_WITH_RECENT_SYNC is storage telemetry, not proof of application recoverability. "
             "A missing replica is not assumed deleted. Blank CSV values / Unknown here mean unavailable.</small></section>"
-            "<div style='overflow:auto'><table><thead><tr>" + "".join(f"<th>{esc(k.replace('_', ' '))}</th>" for k in columns) +
-            "</tr></thead><tbody>" + table + "</tbody></table></div></html>\n")
+            "<section><strong>How to read initial sync:</strong> Initial sync captured means this checkpoint saw "
+            "PROVISIONING followed by AVAILABLE. The elapsed range runs from replica creation to the last provisioning "
+            "check and first completion check; it is not an exact backend copy time. The saved completion counter is "
+            "OCI's cumulative transferred GB at that first completion check, not an exact initial-sync size. It may "
+            "include subsequent writes copied before the check. Source volume capacity is allocated size, not transferred data. "
+            "Reported zero is distinct from unavailable. Older checkpoints cannot reconstruct this counter from a later total. "
+            "A captured initial sync remains a historical result even if the current status later changes.</section>"
+            "<h2>Initial sync summary and current status</h2>" + render_table(columns[:7]) +
+            "<h2>Collection timestamps and current transfer counter</h2>"
+            "<p>These details separate the saved completion check from the latest collection. All times UTC.</p>" +
+            render_table([columns[0]] + columns[7:]) + "</html>\n")
     atomic_write(directory / "report.html", page)
     return report
 

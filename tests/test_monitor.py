@@ -76,6 +76,62 @@ class MonitorTests(unittest.TestCase):
         self.assertIsNone(row["first_available_observed_at"])
         self.assertIsNone(row["initial_sync_elapsed_upper_seconds"])
 
+    def test_completion_counter_is_frozen_across_restart_and_failed_scan(self):
+        self.run_rows([raw(total=1)])
+        at = T + timedelta(minutes=1)
+        row = self.run_rows([raw(lifecycle="AVAILABLE", total=4, synced=T)], at)["replicas"][0]
+        self.assertEqual(row["transferred_gb_at_initial_completion"], 4)
+        row = self.run_rows([raw(lifecycle="AVAILABLE", total=9, synced=T)], at + timedelta(minutes=1))["replicas"][0]
+        self.assertEqual(row["total_transferred_gb"], 9)
+        self.assertEqual(row["transferred_gb_at_initial_completion"], 4)
+        report = m.run_scan(self.cfg, FakeClient({None: m.ScanError("TIMEOUT", "timeout")}), lambda: at + timedelta(minutes=2))
+        self.assertEqual(report["replicas"][0]["transferred_gb_at_initial_completion"], 4)
+        csv_row = next(csv.DictReader(io.StringIO((Path(self.temp.name) / "report.csv").read_text())))
+        self.assertEqual(csv_row["transferred_gb_at_initial_completion"], "4")
+
+    def test_null_completion_counter_is_not_filled_from_a_later_total(self):
+        self.run_rows([raw(total=1)])
+        row = self.run_rows([raw(lifecycle="AVAILABLE", total=None)], T + timedelta(minutes=1))["replicas"][0]
+        self.assertIsNone(row["transferred_gb_at_initial_completion"])
+        row = self.run_rows([raw(lifecycle="AVAILABLE", total=8)], T + timedelta(minutes=2))["replicas"][0]
+        self.assertIsNone(row["transferred_gb_at_initial_completion"])
+
+    def test_zero_at_completion_is_retained_and_preexisting_counter_not_captured(self):
+        self.run_rows([raw()])
+        rows = self.run_rows([raw(lifecycle="AVAILABLE", total=0), raw("old", "AVAILABLE", total=12)],
+                             T + timedelta(minutes=1))["replicas"]
+        by_name = {r["display_name"]: r for r in rows}
+        self.assertEqual(by_name["new"]["transferred_gb_at_initial_completion"], 0)
+        self.assertIsNone(by_name["old"]["transferred_gb_at_initial_completion"])
+
+    def test_legacy_checkpoint_keeps_unknown_completion_counter_after_upgrade(self):
+        self.run_rows([raw()])
+        self.run_rows([raw(lifecycle="AVAILABLE", total=4)], T + timedelta(minutes=1))
+        path = Path(self.temp.name) / "checkpoint.json"
+        state = json.loads(path.read_text())
+        for row in state["replicas"].values():
+            row.pop("transferred_gb_at_initial_completion")
+        state["tool_version"] = "1.0.0"
+        path.write_text(json.dumps(state))
+        # Rendering an old checkpoint and resuming collection both leave it unknown.
+        report = m.make_report(m.read_state(path), self.cfg, T + timedelta(minutes=2))
+        self.assertIsNone(report["replicas"][0]["transferred_gb_at_initial_completion"])
+        row = self.run_rows([raw(lifecycle="AVAILABLE", total=10)], T + timedelta(minutes=3))["replicas"][0]
+        self.assertEqual(row["initial_sync_elapsed_upper_seconds"], 660)
+        self.assertIsNone(row["transferred_gb_at_initial_completion"])
+
+    def test_html_explains_completion_and_renders_duration_range_in_minutes(self):
+        self.run_rows([raw()])
+        self.run_rows([raw(lifecycle="AVAILABLE", total=4)], T + timedelta(minutes=1))
+        page = (Path(self.temp.name) / "report.html").read_text()
+        self.assertIn("Initial sync captured", page)
+        self.assertIn("10.00–11.00 min", page)
+        self.assertIn("Transferred at first completion check (GB)", page)
+        self.assertIn("not an exact initial-sync size", page)
+        self.assertIn("First completion check (UTC)", page)
+        self.assertNotIn("initial sync tracking", page)
+        self.assertNotIn("initial sync elapsed upper seconds", page)
+
     def test_already_activating_does_not_invent_duration(self):
         row = self.run_rows([raw(lifecycle="ACTIVATING")])["replicas"][0]
         self.assertEqual(row["initial_sync_tracking"], "unknown_preexisting")
