@@ -128,7 +128,10 @@ class MonitorTests(unittest.TestCase):
         self.assertIn("10.00–11.00 min", page)
         self.assertIn("Transferred at first completion check (GB)", page)
         self.assertIn("not an exact initial-sync size", page)
-        self.assertIn("First completion check (UTC)", page)
+        self.assertIn("Initial sync first seen complete (UTC)", page)
+        self.assertIn("Replica creation time (UTC)", page)
+        self.assertNotIn("First completion check (UTC)", page)
+        self.assertNotIn("Replica created (UTC)", page)
         self.assertNotIn("initial sync tracking", page)
         self.assertNotIn("initial sync elapsed upper seconds", page)
 

@@ -25,7 +25,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 SCHEMA_VERSION = 1
 UTC = timezone.utc
 AUTH_MODES = {"auto", "api_key", "instance_principal", "security_token", "resource_principal", "instance_obo_user", "oke_workload_identity"}
@@ -496,9 +496,9 @@ def save_outputs(state, cfg, generated_at):
         ("Current status", "status"), ("Initial sync result", "initial_sync_result"),
         ("Initial sync elapsed range (minutes)", "initial_sync_duration"),
         ("Transferred at first completion check (GB)", "initial_completion_transfer"),
-        ("Source volume capacity (GB)", "size_gb"), ("Replica created (UTC)", "created_at"),
+        ("Source volume capacity (GB)", "size_gb"), ("Replica creation time (UTC)", "created_at"),
         ("Last provisioning check (UTC)", "last_provisioning_observed_at"),
-        ("First completion check (UTC)", "first_available_observed_at"),
+        ("Initial sync first seen complete (UTC)", "first_available_observed_at"),
         ("Latest sync reported by OCI (UTC)", "last_sync_at"),
         ("Current cumulative transferred (GB)", "total_transferred_gb"),
         ("Last successful collection (UTC)", "last_seen_at"),

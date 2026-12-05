@@ -1,4 +1,4 @@
-# Validation record — version 1.0.1
+# Validation record — version 1.0.2
 
 This record separates automated verification, synthetic demonstration, and live OCI checks. All three live initial-sync lifecycle transitions, nonzero destination transfer reporting, and preservation of all three completion results in a fresh monitor run were verified on 2026-12-02 at 16:04:37 UTC.
 
@@ -39,6 +39,10 @@ The installed official OCI CLI 3.81.0 was used for a read-only ListBlockVolumeRe
 This establishes the access-failure path and use of the intended live endpoint. It does **not** establish successful enumeration, a completed live initial sync, or the sufficiency of the supplied IAM policy in a customer's tenancy. The pinned installation/container dependency is OCI CLI 3.97.1; a clean installation of that pin was not performed in this environment. A suitable existing CLI can be used without installing it.
 
 A subsequent read of the signed-in lab Console showed the earlier test replica AVAILABLE, with a reported last-sync timestamp. The packaged monitor was not running during that earlier transition, so its initial duration was not recovered or inferred.
+
+## Version 1.0.2 validation scope
+
+Version 1.0.2 changes report labels and documentation only. The 38-test suite includes assertions for the new column labels. The customer package was checked for customer-specific naming. No new live OCI calls were made for this revision.
 
 ## Version 1.0.1 validation scope
 

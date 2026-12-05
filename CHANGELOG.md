@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — 2026-12-05
+
+- Renamed report columns to “Replica creation time (UTC)” and “Initial sync first seen complete (UTC).”
+- Clarified that both timestamps belong to the initial replica lifecycle and stay fixed across later syncs.
+- Confirmed the distributed solution and documentation use customer-neutral language.
+
 ## 1.0.1 — 2026-12-05
 
 - Replaced technical HTML column names and the ambiguous “observed” label with customer-facing descriptions.
