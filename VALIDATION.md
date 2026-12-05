@@ -1,10 +1,10 @@
-# Validation record — version 1.0.2
+# Validation record — version 1.0.0
 
 This record separates automated verification, synthetic demonstration, and live OCI checks. All three live initial-sync lifecycle transitions, nonzero destination transfer reporting, and preservation of all three completion results in a fresh monitor run were verified on 2026-12-02 at 16:04:37 UTC.
 
 ## Automated verification
 
-The standard-library unittest suite contains 38 tests. Version 1.0.1 adds completion-counter persistence, null versus zero, unavailable counters not being backfilled, legacy checkpoint compatibility, and readable HTML duration-range tests. It covers:
+The standard-library unittest suite contains 38 tests. It covers:
 
 - PROVISIONING followed by AVAILABLE, with checkpoint reloads and an immutable first-completion result.
 - Existing AVAILABLE/ACTIVATING replicas, unknown lifecycle states, null sync timestamps, and provisioning despite a populated sync timestamp.
@@ -17,6 +17,7 @@ The standard-library unittest suite contains 38 tests. Version 1.0.1 adds comple
 - Corrupt checkpoint rejection, competing local writers, HTML escaping, and CSV formula neutralization.
 - Complete subprocess invocation through a simulated OCI CLI, restart between scans, and exit/report behavior on subsequent authentication failure.
 - Offline demonstration refusing to overwrite an existing checkpoint.
+- Immutable completion-counter persistence across restarts and failed scans, zero versus unknown, missing counters not being backfilled, and readable HTML duration ranges and timestamp labels.
 
 Command:
 
@@ -40,17 +41,15 @@ This establishes the access-failure path and use of the intended live endpoint. 
 
 A subsequent read of the signed-in lab Console showed the earlier test replica AVAILABLE, with a reported last-sync timestamp. The packaged monitor was not running during that earlier transition, so its initial duration was not recovered or inferred.
 
-## Version 1.0.2 validation scope
+## Validation scope
 
-Version 1.0.2 changes report labels and documentation only. The 38-test suite includes assertions for the new column labels. The customer package was checked for customer-specific naming. No new live OCI calls were made for this revision.
+The release was verified with all 38 automated tests, the offline demonstration, clean ZIP extraction, and local rendering of a saved lab checkpoint. Customer-facing files were checked for customer-specific naming and sensitive lab data.
 
-## Version 1.0.1 validation scope
+The initial-sync collector was live-tested on 2026-12-02 during development, before the final report wording and saved completion-counter field were added. The current immutable completion-counter field is verified by simulated API responses and restart tests; the final release has not captured a new live provisioning-to-available transition. The saved development checkpoint has no frozen completion counter, and local rendering correctly leaves that field unknown instead of substituting a later cumulative total.
 
-Version 1.0.1 was verified with automated tests, the synthetic demo, and local re-rendering of the saved version 1.0.0 live checkpoint. It has not captured a new live provisioning-to-available transition. The new immutable completion-counter field is verified by simulated API responses and restart tests. Re-rendering the older live checkpoint correctly leaves this new field unknown. The live execution below documents version 1.0.0; it does not imply the new runtime was live-tested.
+## Successful live execution — 2026-12-02
 
-## Successful live execution — 2026-12-02 (version 1.0.0)
-
-The exact released monitor source was transferred to the existing authenticated OCI Cloud Shell and verified by SHA256 before execution. The runtime was Python 3.12.15 and OCI CLI 3.96.2 / SDK 2.191.0. No IAM, credential, or network policy change was made.
+The development collector source was transferred to the existing authenticated OCI Cloud Shell and verified by SHA256 before execution. The runtime was Python 3.12.15 and OCI CLI 3.96.2 / SDK 2.191.0. No IAM, credential, or network policy change was made.
 
 The monitor completed a successful baseline scan at 15:36:15.486918 UTC before creation of three 50 GiB Balanced volumes in Phoenix AD 1, each with a replica in a different Ashburn AD. One scope without an availability-domain filter discovered the three new replicas and the earlier existing replica: four replicas in one API list page per scan. New replicas were first captured provisioning at 15:37:15 UTC; the earlier AVAILABLE replica correctly remained `unknown_preexisting`.
 
@@ -70,7 +69,7 @@ After all three replicas completed, the original test collector stopped. At 16:0
 
 This verifies nonzero destination API counter reporting; it does not verify a destination payload checksum or application recovery. The first non-null cumulative value was 1 GB, so the null-to-1 interval correctly remained unknown. A positive delta between two previously known nonzero live counters was not exercised; delta behavior is covered by automated tests.
 
-Lab resource identifiers, actual reports, creation records, source-write verification, and restart verification are retained separately from the customer archive. The live checks used the unchanged customer collector; the resource-creation and write helpers are lab-only and are not distributed in the release ZIP.
+Lab resource identifiers, actual reports, creation records, source-write verification, and restart verification are retained separately from the customer archive. The live checks exercised the read-only collector; the resource-creation and write helpers are lab-only and are not distributed in the release ZIP.
 
 Earlier Console/API inspection in the lab independently showed a replica in PROVISIONING with a null last-sync timestamp and null transferred-GB field, while the Console displayed 0 GB and sync-age metric points. This observation informed null handling and readiness gating. It is not used as a fabricated completed-sync fixture.
 

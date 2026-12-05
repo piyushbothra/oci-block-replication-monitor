@@ -25,7 +25,7 @@ import time
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
-VERSION = "1.0.2"
+VERSION = "1.0.0"
 SCHEMA_VERSION = 1
 UTC = timezone.utc
 AUTH_MODES = {"auto", "api_key", "instance_principal", "security_token", "resource_principal", "instance_obo_user", "oke_workload_identity"}
@@ -326,7 +326,7 @@ def observe(prior, replica, observed_at):
         elif replica["lifecycle_state"] in {"AVAILABLE", "ACTIVATING"}:
             row["initial_sync_tracking"] = "unknown_preexisting"
     tracking = row["initial_sync_tracking"]
-    # Old checkpoints have no completion counter. Never backfill from a later scan.
+    # Never backfill a missing completion counter from a later scan.
     row.setdefault("transferred_gb_at_initial_completion", None)
     if tracking in {"tracking", "incomplete"}:
         if replica["lifecycle_state"] == "PROVISIONING":
@@ -540,7 +540,7 @@ def save_outputs(state, cfg, generated_at):
             "check and first completion check; it is not an exact backend copy time. The saved completion counter is "
             "OCI's cumulative transferred GB at that first completion check, not an exact initial-sync size. It may "
             "include subsequent writes copied before the check. Source volume capacity is allocated size, not transferred data. "
-            "Reported zero is distinct from unavailable. Older checkpoints cannot reconstruct this counter from a later total. "
+            "Reported zero is distinct from unavailable. A missing completion counter cannot be reconstructed from a later total. "
             "A captured initial sync remains a historical result even if the current status later changes.</section>"
             "<h2>Initial sync summary and current status</h2>" + render_table(columns[:7]) +
             "<h2>Collection timestamps and current transfer counter</h2>"

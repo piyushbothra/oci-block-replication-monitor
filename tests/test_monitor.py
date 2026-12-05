@@ -104,14 +104,14 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(by_name["new"]["transferred_gb_at_initial_completion"], 0)
         self.assertIsNone(by_name["old"]["transferred_gb_at_initial_completion"])
 
-    def test_legacy_checkpoint_keeps_unknown_completion_counter_after_upgrade(self):
+    def test_checkpoint_missing_completion_counter_keeps_it_unknown(self):
         self.run_rows([raw()])
         self.run_rows([raw(lifecycle="AVAILABLE", total=4)], T + timedelta(minutes=1))
         path = Path(self.temp.name) / "checkpoint.json"
         state = json.loads(path.read_text())
         for row in state["replicas"].values():
             row.pop("transferred_gb_at_initial_completion")
-        state["tool_version"] = "1.0.0"
+        state["tool_version"] = m.VERSION
         path.write_text(json.dumps(state))
         # Rendering an old checkpoint and resuming collection both leave it unknown.
         report = m.make_report(m.read_state(path), self.cfg, T + timedelta(minutes=2))
