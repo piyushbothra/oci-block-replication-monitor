@@ -4,7 +4,7 @@ Use this package to monitor block volume replicas in your OCI tenancy. It report
 
 The monitor collects replicas in batches. It saves a local checkpoint and generates HTML, CSV, and JSON reports. No database, Resource Analytics instance, or web server is required.
 
-This is a proof-of-concept utility for customer evaluation. It is not an Oracle-supported product. It reads replica information; volume creation, replication configuration, IAM changes, and failover remain separate activities.
+This standalone utility provides additional monitoring for OCI Block Volume replication. It is not an Oracle-supported product. It reads replica information; volume creation, replication configuration, IAM changes, and failover remain separate activities.
 
 ## 1. Confirm prerequisites
 
@@ -16,7 +16,7 @@ Have the following ready:
 - Python 3.10+ and an authenticated OCI CLI. OCI Cloud Shell normally includes both.
 - A writable local directory for reports and the persistent checkpoint.
 
-For an initial supervised evaluation, use Cloud Shell. For continuous monitoring, use a persistent host with your operations team's scheduler or service supervisor; see [README.md](README.md#how-to-schedule-on-an-existing-host). This ZIP does not install an always-running service or provide a Deploy to Oracle Cloud button.
+For an initial supervised monitoring session, use Cloud Shell. For continuous monitoring, use a persistent host with your operations team's scheduler or service supervisor; see [README.md](README.md#how-to-schedule-on-an-existing-host). This ZIP does not install an always-running service or provide a Deploy to Oracle Cloud button.
 
 If you want to preview the reports without accessing OCI resources, use the optional demonstration at the end of this guide.
 
@@ -78,7 +78,7 @@ For `NotAuthenticated`, refresh the selected identity's authentication using you
 python3 replication_monitor.py --config config.json --watch 2>&1 | tee -a monitor.log
 ```
 
-The default interval is 60 seconds. Leave Cloud Shell connected during a supervised evaluation. Press **Ctrl+C** to stop the foreground command. To resume, run the same command with the same configuration and `data` directory.
+The default interval is 60 seconds. Leave Cloud Shell connected during a supervised monitoring session. Press **Ctrl+C** to stop the foreground command. To resume, run the same command with the same configuration and `data` directory.
 
 You can monitor existing AVAILABLE replicas immediately. Their initial-sync duration is `unknown_preexisting` if the checkpoint never observed them provisioning; current status and sync information are still reported.
 
@@ -128,7 +128,7 @@ Download `oci-replication-monitor/oci-block-replication-monitor-1.0.0/demo-outpu
 
 ## Optional: collect troubleshooting information
 
-If your implementation contact requests diagnostics, stop the foreground collector before packaging a consistent snapshot. From the extracted package directory, run:
+To collect diagnostics for troubleshooting, stop the foreground collector before packaging a consistent snapshot. From the extracted package directory, run:
 
 ```sh
 python3 -c 'from pathlib import Path
@@ -140,8 +140,8 @@ z.close()
 print("Created monitor-diagnostics.zip")'
 ```
 
-If you customized `data_directory`, adjust the paths in that command. Download `oci-replication-monitor/oci-block-replication-monitor-1.0.0/monitor-diagnostics.zip` and review it before sharing through your agreed support channel. Reports contain resource names and OCIDs. Do not include `.oci` directories, signing keys, session tokens, or other credential files. The package does not transmit diagnostics automatically.
+If you customized `data_directory`, adjust the paths in that command. Download `oci-replication-monitor/oci-block-replication-monitor-1.0.0/monitor-diagnostics.zip` and review it before sharing with anyone helping investigate the issue. Reports contain resource names and OCIDs. Do not include `.oci` directories, signing keys, session tokens, or other credential files. The package does not transmit diagnostics automatically.
 
-Provide the Python/OCI CLI versions, destination region, issue time with timezone, expected behavior, and observed error. An implementation contact and operational support arrangement must be agreed separately; this evaluation utility does not create an Oracle support entitlement or ticket.
+When reporting an issue, include the Python/OCI CLI versions, destination region, issue time with timezone, expected behavior, and observed error.
 
 See [VALIDATION.md](VALIDATION.md) for the recorded tests and their limits. Stopping or removing the collector leaves your OCI volumes and replication settings unchanged.

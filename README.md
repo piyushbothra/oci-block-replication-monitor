@@ -1,16 +1,16 @@
-# OCI Block Volume replication monitor
+# OCI Block Volume Replication Monitor
 
 One read-only Python tool discovers block volume replicas in configured **destination** regions and compartments, records initial synchronization observations, and writes HTML, CSV and JSON reports. It uses paginated list requests, not a process or GET request for every volume. No database or web server is required.
 
-**Start with [START-HERE.md](START-HERE.md)** for customer setup, destination configuration, monitoring, local report storage, and restarting. Have your OCI administrator review [ADMIN-PREREQUISITES.md](ADMIN-PREREQUISITES.md) for access and network prerequisites. This README provides the detailed configuration and operations reference.
+**Start with [START-HERE.md](START-HERE.md)** for setup, destination configuration, monitoring, local report storage, and restarting. Have your OCI administrator review [ADMIN-PREREQUISITES.md](ADMIN-PREREQUISITES.md) for access and network prerequisites. This README provides the detailed configuration and operations reference.
 
-This package is a proof-of-concept utility for customer evaluation, not an Oracle-supported product. It does not change volumes, replication, IAM policies, or failover state. Version 1 monitors individual **block volume replicas** only; boot replicas and coordinated volume-group readiness are not included. Continuous operation requires a customer-managed persistent runner, retained checkpoint, authentication, and supervision. The package does not install a service or automatically send alerts or diagnostics.
+This standalone utility provides additional monitoring for OCI Block Volume replication. It is not an Oracle-supported product. It does not change volumes, replication, IAM policies, or failover state. Version 1 monitors individual **block volume replicas** only; boot replicas and coordinated volume-group readiness are not included. Continuous operation requires a persistent runner you manage, retained checkpoint, authentication, and supervision. The package does not install a service or automatically send alerts or diagnostics.
 
-## Customer setup, step by step
+## Setup, step by step
 
 1. **Have your administrator confirm access.** Follow [Administrator prerequisites](ADMIN-PREREQUISITES.md) for IAM policies, authentication, and regional network access. Existing replication is required for live monitoring; this tool creates no volumes or replicas.
 2. **Download the package.** Open [the latest release](https://github.com/piyushbothra/oci-block-replication-monitor/releases/latest) and download `oci-block-replication-monitor-1.0.0.zip` and its `.sha256` file. Use the named ZIP asset, which matches the instructions, rather than GitHub's automatically generated source archives.
-3. **Open OCI Cloud Shell and extract the ZIP.** Follow [Start here, step 2](START-HERE.md#2-extract-the-package). Cloud Shell is suitable for a supervised evaluation.
+3. **Open OCI Cloud Shell and extract the ZIP.** Follow [Start here, step 2](START-HERE.md#2-extract-the-package). Cloud Shell is suitable for a supervised monitoring session.
 4. **Enter your destination region and compartment.** The guided command in [step 3](START-HERE.md#3-set-the-destination-scope) creates the configuration without overwriting an existing file.
 5. **Verify a live scan.** Follow [step 4](START-HERE.md#4-verify-collection), check `scan_ok`, and confirm that your expected replicas appear.
 6. **Start monitoring.** Follow [step 5](START-HERE.md#5-start-monitoring). To observe initial synchronization, start before enabling the planned replication.
@@ -138,7 +138,7 @@ If a replica is already AVAILABLE on the first scan, the tool reports `unknown_p
 
 The checkpoint retains completed initial-sync results and the latest observations. It does not append every poll to an ever-growing history. Keep backups of `checkpoint.json`; deleting it loses historical initial-sync observations. The immutable first-completion fields are present in each subsequent CSV/JSON export. Replicas no longer returned remain in the checkpoint with `NOT_RETURNED`; this does not assert deletion or continued protection.
 
-The reports distinguish `INITIALIZING`, `INITIAL_SYNC_OVERDUE`, `FAULTY`, `AVAILABLE_WITH_RECENT_SYNC`, `REPORTED_SYNC_AGE_HIGH`, `SYNC_TIMESTAMP_UNAVAILABLE`, `SCAN_FAILED`, `NOT_RETURNED`, and `OUT_OF_SCOPE`. Unrecognized lifecycle states get `LIFECYCLE_<STATE>` and are never treated as ready. Health thresholds are customer choices, not Oracle guarantees.
+The reports distinguish `INITIALIZING`, `INITIAL_SYNC_OVERDUE`, `FAULTY`, `AVAILABLE_WITH_RECENT_SYNC`, `REPORTED_SYNC_AGE_HIGH`, `SYNC_TIMESTAMP_UNAVAILABLE`, `SCAN_FAILED`, `NOT_RETURNED`, and `OUT_OF_SCOPE`. Unrecognized lifecycle states get `LIFECYCLE_<STATE>` and are never treated as ready. Health thresholds are configurable operator choices, not Oracle guarantees.
 
 **A graph with metric data does not establish initial-sync completion.** Validation observed sync-age metric points while the API still reported PROVISIONING and no last-sync timestamp. This tool uses lifecycle observations and the replica API, not metric onset. Storage availability and sync freshness are not proof of application consistency, application recoverability, or RTO. Measure RTO with recovery drills that include application validation.
 

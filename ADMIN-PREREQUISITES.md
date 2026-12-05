@@ -40,7 +40,7 @@ Allow group <IDENTITY_DOMAIN>/<GROUP_NAME> to use cloud-shell-public-network in 
 
 This network grant is optional and does not grant access to replicas. The collector uses standard public regional OCI API endpoints and does not support a custom `OCI_CLI_ENDPOINT` override.
 
-Cloud Shell documents persistent home storage for sessions in the tenancy home region. Review the linked region/storage guidance before relying on checkpoint persistence with regional launch. Retain or securely export required checkpoints and reports. Cloud Shell is suitable for supervised evaluation; use a persistent runner for unattended continuous monitoring.
+Cloud Shell documents persistent home storage for sessions in the tenancy home region. Review the linked region/storage guidance before relying on checkpoint persistence with regional launch. Retain or securely export required checkpoints and reports. Cloud Shell is suitable for supervised monitoring sessions; use a persistent runner for unattended continuous monitoring.
 
 ## Alternative: persistent Compute runner
 

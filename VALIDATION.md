@@ -27,23 +27,23 @@ python3 -m unittest discover -s tests -v
 
 Development verification was performed on macOS with Python 3.14.4. The code targets Python 3.10+. The optional container targets Python 3.12, but was not built because a container runtime was unavailable. Windows locking is implemented but was not run on Windows.
 
-The customer ZIP was also extracted into a clean temporary directory. The offline demo and all 38 tests passed from that extracted copy. Archive integrity and an allowlist of release files were checked; live configuration, real lab resource identifiers, profile names, credentials, and runtime checkpoints are excluded.
+The release ZIP was also extracted into a clean temporary directory. The offline demo and all 38 tests passed from that extracted copy. Archive integrity and an allowlist of release files were checked; live configuration, real lab resource identifiers, profile names, credentials, and runtime checkpoints are excluded.
 
 ## Synthetic demonstration
 
-Run `python3 replication_monitor.py --demo`. The generated example contains two clearly labelled synthetic resources. It is not an OCI benchmark or customer data. The new replica is first observed provisioning at +1 minute and available at +3 minutes, giving observed elapsed bounds of 60–180 seconds from replica creation. A fourth-minute scan preserves those original completion fields and reports the transfer-counter difference over its observation interval.
+Run `python3 replication_monitor.py --demo`. The generated example contains two clearly labelled synthetic resources. It is not an OCI benchmark or real resource data. The new replica is first observed provisioning at +1 minute and available at +3 minutes, giving observed elapsed bounds of 60–180 seconds from replica creation. A fourth-minute scan preserves those original completion fields and reports the transfer-counter difference over its observation interval.
 
 ## Live OCI access check
 
 The installed official OCI CLI 3.81.0 was used for a read-only ListBlockVolumeReplicas request against the existing lab destination compartment. OCI returned HTTP 404 `NotAuthorizedOrNotFound`. The monitor produced an incomplete-scan report and exited with code 2; it did not report an empty successful inventory or a healthy replica. No IAM policy was changed.
 
-This establishes the access-failure path and use of the intended live endpoint. It does **not** establish successful enumeration, a completed live initial sync, or the sufficiency of the supplied IAM policy in a customer's tenancy. The pinned installation/container dependency is OCI CLI 3.97.1; a clean installation of that pin was not performed in this environment. A suitable existing CLI can be used without installing it.
+This establishes the access-failure path and use of the intended live endpoint. It does **not** establish successful enumeration, a completed live initial sync, or the sufficiency of the supplied IAM policy in another tenancy. The pinned installation/container dependency is OCI CLI 3.97.1; a clean installation of that pin was not performed in this environment. A suitable existing CLI can be used without installing it.
 
 A subsequent read of the signed-in lab Console showed the earlier test replica AVAILABLE, with a reported last-sync timestamp. The packaged monitor was not running during that earlier transition, so its initial duration was not recovered or inferred.
 
 ## Validation scope
 
-The release was verified with all 38 automated tests, the offline demonstration, clean ZIP extraction, and local rendering of a saved lab checkpoint. Customer-facing files were checked for customer-specific naming and sensitive lab data.
+The release was verified with all 38 automated tests, the offline demonstration, clean ZIP extraction, and local rendering of a saved lab checkpoint. Distributed files were checked for organization-specific naming and sensitive lab data.
 
 The initial-sync collector was live-tested on 2026-12-02 during development, before the final report wording and saved completion-counter field were added. The current immutable completion-counter field is verified by simulated API responses and restart tests; the final release has not captured a new live provisioning-to-available transition. The saved development checkpoint has no frozen completion counter, and local rendering correctly leaves that field unknown instead of substituting a later cumulative total.
 
@@ -69,7 +69,7 @@ After all three replicas completed, the original test collector stopped. At 16:0
 
 This verifies nonzero destination API counter reporting; it does not verify a destination payload checksum or application recovery. The first non-null cumulative value was 1 GB, so the null-to-1 interval correctly remained unknown. A positive delta between two previously known nonzero live counters was not exercised; delta behavior is covered by automated tests.
 
-Lab resource identifiers, actual reports, creation records, source-write verification, and restart verification are retained separately from the customer archive. The live checks exercised the read-only collector; the resource-creation and write helpers are lab-only and are not distributed in the release ZIP.
+Lab resource identifiers, actual reports, creation records, source-write verification, and restart verification are retained separately from the release archive. The live checks exercised the read-only collector; the resource-creation and write helpers are lab-only and are not distributed in the release ZIP.
 
 Earlier Console/API inspection in the lab independently showed a replica in PROVISIONING with a null last-sync timestamp and null transferred-GB field, while the Console displayed 0 GB and sync-age metric points. This observation informed null handling and readiness gating. It is not used as a fabricated completed-sync fixture.
 
@@ -80,7 +80,7 @@ With a runner already authorized for the destination compartment:
 1. If end-to-end data recovery is in scope, activate a separate test volume from a replica and verify the destination payload checksum. Application RTO requires a recovery drill. Neither was performed in this monitoring test.
 2. If operational transfer-rate/delta behavior needs live validation, write another known payload after a known cumulative baseline and compare later counters and observation intervals. Do not expect this coarse counter to equal exact logical file size or exact bytes on the wire.
 3. Test successful live collection with more than one list page when such an inventory is available. Pagination of 250 replicas across three pages was verified with simulated CLI responses.
-4. Test a live authorized-to-denied-to-authorized sequence with a disposable runner identity, without changing the customer's operational collector permissions. Failure behavior and historical preservation are covered by automated tests; the restricted local profile also returned the expected live failure report.
+4. Test a live authorized-to-denied-to-authorized sequence with a disposable runner identity, without changing operational collector permissions. Failure behavior and historical preservation are covered by automated tests; the restricted local profile also returned the expected live failure report.
 5. If using the optional container, build it in the target environment and verify authentication, UID 10001 data-volume permissions, persistent restart behavior and graceful shutdown.
 
 Run live tests on approved lab resources. This package does not provision those resources or apply policies. Once a live replica was already AVAILABLE before this checkpoint observed it, its original initial-sync duration remains unknown.

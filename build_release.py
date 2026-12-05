@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an allowlisted customer archive. Never include live configuration/state."""
+"""Build an allowlisted release archive. Never include live configuration/state."""
 import argparse
 import hashlib
 from pathlib import Path
